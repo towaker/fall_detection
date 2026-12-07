@@ -5,12 +5,15 @@ cd /d %~dp0
 REM 一键训练脚本：抽取关键点 -> 构造样本 -> 训练 LSTM
 REM 用法：双击本文件即可（需先 pip install -r requirements.txt 建好 venv）
 
-if not exist .venv (
-    echo [错误] 没找到 .venv，请先按 README 创建虚拟环境并安装依赖。
+REM 兼容两种常见目录名：.venv（README 推荐）/ venv
+set "VENV_DIR=.venv"
+if not exist ".venv\Scripts\activate.bat" if exist "venv\Scripts\activate.bat" set "VENV_DIR=venv"
+if not exist "%VENV_DIR%\Scripts\activate.bat" (
+    echo [错误] 没找到虚拟环境，请先按 README 创建 .venv 并安装依赖。
     pause
     exit /b 1
 )
-call .venv\Scripts\activate.bat
+call "%VENV_DIR%\Scripts\activate.bat"
 
 if not exist results mkdir results
 set LOG=results\train_run.log

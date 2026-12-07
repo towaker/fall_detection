@@ -6,12 +6,15 @@ REM 一键启动网页控制台（本地 Windows）
 REM 先按 README 建好 .venv 并安装 requirements.txt，再双击本文件。
 REM 可选：把下一行的 your_token 换成自己的口令再启动，即可开启 API 鉴权。
 
-if not exist .venv (
-    echo [错误] 没找到 .venv，请先按 README 创建虚拟环境并安装依赖。
+REM 兼容两种常见目录名：.venv（README 推荐）/ venv
+set "VENV_DIR=.venv"
+if not exist ".venv\Scripts\activate.bat" if exist "venv\Scripts\activate.bat" set "VENV_DIR=venv"
+if not exist "%VENV_DIR%\Scripts\activate.bat" (
+    echo [错误] 没找到虚拟环境，请先按 README 创建 .venv 并安装依赖。
     pause
     exit /b 1
 )
-call .venv\Scripts\activate.bat
+call "%VENV_DIR%\Scripts\activate.bat"
 
 REM set FALLDET_TOKEN=your_token
 

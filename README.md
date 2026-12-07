@@ -16,13 +16,16 @@
 
 ```bash
 cd fall_detection
-python -m venv venv
+python -m venv .venv
 
 # Windows 激活
-venv\Scripts\activate
+.venv\Scripts\activate
 # Linux / Mac 激活
-source venv/bin/activate
+source .venv/bin/activate
 ```
+
+> **Windows 上虚拟环境目录请叫 `.venv`**：`run_web.bat` / `run_training.bat` 会找它
+> （也兼容 `venv`）。Linux 不用 .bat，直接命令行启动，目录名随意。
 
 ### 2. 安装依赖
 
@@ -42,10 +45,11 @@ pip install -r requirements-cloud.txt
 
 ## 二、数据（如已下载可跳过）
 
-- **YOLOv8-pose 权重**：首次运行会自动下载 `yolov8n-pose.pt`；已下载可放
-  `../datasets/_models/yolov8n-pose.pt`，`config.yaml` 里的 `pose_model` 会自动找到。
-  **YOLOv8 不需要你自己训练**，官方 COCO 预训练权重就能提 17 个关键点；需要训练的是 LSTM 分类器。
-- **跌倒数据集**：`config.yaml` 的 `data_dir: "../datasets"` 指向已下载的 UR_Fall / GMDCSA24 等。
+- **YOLOv8-pose 权重**：仓库**已自带** `yolov8n-pose.pt`（项目根目录），clone 完无需下载、
+  也无需联网。**YOLOv8 不需要你自己训练**，官方 COCO 预训练权重就能提 17 个关键点；
+  需要训练的是 LSTM 分类器，仓库也带了现成的 `model/weights/lstm_fall.pt`。
+- **跌倒数据集**：仓库**不含**数据集（数 GB，已被 `.gitignore` 排除）。只有重新训练时才需要，
+  按 `data_dir: "../datasets"` 放到仓库的**上一级**；只想做检测 / 演示可整章跳过。
 
 ---
 
@@ -480,3 +484,47 @@ fall_detection/
 
 > 如果曾经把 Webhook 提交进过历史，光删文件没用 —— 要去企业微信群把机器人删掉重建，
 > 换一把新钥匙。本仓库从首次提交起就是脱敏的。
+
+---
+
+## 十一、别人 clone 之后需要手动改什么
+
+**先说结论：只想跑起来看效果，只需要装依赖 + 改 1 个文件；想收手机告警，再加 1 个文件。**
+仓库里没有硬编码盘符 / 绝对路径，权重也都带齐了，不用改任何 Python 源码。
+
+| # | 项目 | 必改？ | 具体动作 | 不做会怎样 |
+| --- | --- | --- | --- | --- |
+| 1 | Python 3.11 + 虚拟环境 | ✅ 必做 | `python -m venv .venv`，Windows 用这个名字（`.bat` 会找它） | `run_web.bat` 报「没找到虚拟环境」 |
+| 2 | 依赖 | ✅ 必做 | 本地 `pip install -r requirements.txt`；云端 `pip install -r requirements-cloud.txt` | 缺 `torch` / `ultralytics` / `flask`，启动即报错 |
+| 3 | `secrets.local.yaml` | ⭕ 想收手机告警才要 | 复制 `secrets.local.example.yaml` → `secrets.local.yaml`，填**自己**的企业微信群 Webhook；或设环境变量 `FALLDET_WECOM_WEBHOOK` | 只剩本地日志 / 提示音 / 弹窗，家属手机收不到 |
+| 4 | 摄像头 / 视频路径 | ⭕ 用 GUI、CLI 才要 | 改 `config.yaml` 的 `camera_index`（多摄像头时选编号）、`source`、`video_path` | 默认 `camera:0` 打开错的/不存在的摄像头 |
+| 5 | 数据集 | ⭕ 只有重新训练才要 | 下载 UR_Fall 放到 `../datasets/UR_Fall/videos`，或在网页端上传自己的 `trainset.zip` | `run_training.bat` 第 1 步失败；**不影响检测** |
+| 6 | `data_dir` | ❌ 一般不用 | 默认值 `"../datasets"` 指仓库上一级；仅当换数据集位置时才改 | 不影响推理（权重在仓库根目录） |
+| 7 | `FALLDET_TOKEN` | ⭕ 公网部署才要 | 启动前设环境变量；前端所有 API 请求带 `X-Auth-Token` | 不鉴权，任何人都能访问你的控制台 |
+| 8 | HTTPS / 域名 | ⭕ 公网用摄像头才要 | 配 Nginx + 证书，或用 `ssh -L 8000:127.0.0.1:8000` 端口转发 | 浏览器禁止非 HTTPS 页面调用 `getUserMedia`，摄像头打不开 |
+| 9 | `pose_model` / `lstm_weights` | ❌ 不用 | 两个权重都在仓库里 | 无需下载、无需重训，clone 完直接出结果 |
+
+**按场景抄命令**：
+
+```bash
+# 场景 A：Windows 本地看效果（最省事）
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+run_web.bat                          # 浏览器打开 http://localhost:8000
+
+# 场景 B：Linux / 腾讯云 CVM
+python3 -m venv .venv && source .venv/bin/activate
+sudo apt-get install -y python3-venv ffmpeg libgl1 libglib2.0-0
+pip install -r requirements-cloud.txt
+FALLDET_TOKEN=自定义口令 FALLDET_WECOM_WEBHOOK=自己的Webhook \
+  gunicorn -w 1 -b 127.0.0.1:8000 'webapp.app:build_app()'
+```
+
+**几个容易踩的点**：
+
+- `run_web.bat` / `run_training.bat` 是 **Windows 专用**，Linux 直接用上面场景 B 的命令。
+- `gunicorn` 必须 `-w 1`：训练任务的进度和取消信号存在进程内存里，多 worker 会状态分裂。
+- `results/` 不用手动建，`load_config()` 会自动创建。
+- `.gitignore` 排除了 `datasets/` 和所有 `*.zip`，所以 `trainset.zip` 要自己准备。
+- 网页端「上传视频」和「一键训练」不需要改任何配置，直接在页面上操作。
