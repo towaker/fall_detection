@@ -38,8 +38,45 @@ sudo apt-get update && sudo apt-get install -y python3-venv ffmpeg libgl1 libgli
 pip install -r requirements-cloud.txt
 ```
 
+> ⚠️ **两份清单是二选一，不要都装**：
+> `requirements.txt` = Windows / 本地开发（含 PyQt5 桌面 GUI）；
+> `requirements-cloud.txt` = Linux 腾讯云 CVM（含 gunicorn、无 GUI）。
+> Windows 上装 cloud 版会多装一个跑不起来的 gunicorn、又少了 PyQt5。
+>
 > `flask` 现在**是必需依赖**（网页端服务）。`pyqt5` 只有旧版桌面 GUI 需要，云端不用装。
 > `torch` 默认 CPU 版；有 N 卡可换 CUDA 版，`config.yaml` 的 `device: auto` 会自动识别。
+> 另外**创建 venv 之后必须先激活**，否则 `pip` 会装到系统全局 Python，运行时照样 `ModuleNotFoundError`。
+
+### 3. 用 PyCharm 自动配置（可以一条命令都不敲）
+
+PyCharm 能直接根据 `requirements.txt` 建虚拟环境并装好全部依赖：
+
+1. **File → Open**，选中 `fall_detection` **这一层**目录打开（别选它的上一级，
+   否则 PyCharm 在根目录找不到 `requirements.txt`，不会自动提示）。
+2. 项目还没配解释器时，PyCharm 会弹提示
+   **「Create a virtual environment using requirements.txt」** → 点它。
+3. Location 保持项目根目录下的 `.venv`（新版本 "Project venv" 默认就是 `.venv`，
+   正好和 `run_web.bat` 对上），Base interpreter 选 **Python 3.11** → OK。
+   PyCharm 会自动建环境**并装完 `requirements.txt` 里的所有包**，`torch` 有几百 MB，
+   右下角进度条走完再用，别以为卡死。
+
+没弹提示时的两条备用路：
+
+- 打开 `requirements.txt`，编辑器顶部出现黄色通知条 → 点 **Install requirements**；
+- 或 `Settings → Project → Python Interpreter → Add Interpreter → Add Local Interpreter
+  → Virtualenv → New`，位置填 `.venv`，再回去点 Install requirements。
+
+> 项目里有两份 requirements，PyCharm 默认只认 `requirements.txt`。若它误装了
+> `requirements-cloud.txt`，去 `Settings → Tools → Python Integrated Tools →
+> Package requirements file for SDK` 改回 `requirements.txt`。
+> PyCharm 内置 Terminal 会自动激活当前项目的虚拟环境，在里面敲 `pip` 也不会装到全局。
+
+**跑服务也不用 `.bat`**：`Run → Edit Configurations → + → Python`，
+Script path 选 `serve.py`，Parameters 填 `--host 127.0.0.1 --port 8000`，
+Interpreter 选刚建的 `.venv`，点运行后浏览器打开 `http://localhost:8000`。
+
+> 严格说不是「零点击」：仍要确认一次创建解释器的弹窗，但**完全不用敲命令行**，
+> 也不用手动激活虚拟环境。
 
 ---
 
@@ -495,7 +532,7 @@ fall_detection/
 | # | 项目 | 必改？ | 具体动作 | 不做会怎样 |
 | --- | --- | --- | --- | --- |
 | 1 | Python 3.11 + 虚拟环境 | ✅ 必做 | `python -m venv .venv`，Windows 用这个名字（`.bat` 会找它） | `run_web.bat` 报「没找到虚拟环境」 |
-| 2 | 依赖 | ✅ 必做 | 本地 `pip install -r requirements.txt`；云端 `pip install -r requirements-cloud.txt` | 缺 `torch` / `ultralytics` / `flask`，启动即报错 |
+| 2 | 依赖（**两份清单二选一**） | ✅ 必做 | **先激活 venv**，再本地 `pip install -r requirements.txt` / 云端 `pip install -r requirements-cloud.txt`，别都装 | 缺 torch/ultralytics/flask 启动即报错；漏了激活会装到全局 Python |
 | 3 | `secrets.local.yaml` | ⭕ 想收手机告警才要 | 复制 `secrets.local.example.yaml` → `secrets.local.yaml`，填**自己**的企业微信群 Webhook；或设环境变量 `FALLDET_WECOM_WEBHOOK` | 只剩本地日志 / 提示音 / 弹窗，家属手机收不到 |
 | 4 | 摄像头 / 视频路径 | ⭕ 用 GUI、CLI 才要 | 改 `config.yaml` 的 `camera_index`（多摄像头时选编号）、`source`、`video_path` | 默认 `camera:0` 打开错的/不存在的摄像头 |
 | 5 | 数据集 | ⭕ 只有重新训练才要 | 下载 UR_Fall 放到 `../datasets/UR_Fall/videos`，或在网页端上传自己的 `trainset.zip` | `run_training.bat` 第 1 步失败；**不影响检测** |
@@ -503,6 +540,8 @@ fall_detection/
 | 7 | `FALLDET_TOKEN` | ⭕ 公网部署才要 | 启动前设环境变量；前端所有 API 请求带 `X-Auth-Token` | 不鉴权，任何人都能访问你的控制台 |
 | 8 | HTTPS / 域名 | ⭕ 公网用摄像头才要 | 配 Nginx + 证书，或用 `ssh -L 8000:127.0.0.1:8000` 端口转发 | 浏览器禁止非 HTTPS 页面调用 `getUserMedia`，摄像头打不开 |
 | 9 | `pose_model` / `lstm_weights` | ❌ 不用 | 两个权重都在仓库里 | 无需下载、无需重训，clone 完直接出结果 |
+
+> 用 PyCharm 的话，上面第 1、2 步可以合并成一次点击，见「一、3. 用 PyCharm 自动配置」。
 
 **按场景抄命令**：
 

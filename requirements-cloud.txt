@@ -4,8 +4,9 @@
 # 安装前先装系统库，否则 cv2 会因为缺 libGL.so.1 导入失败：
 #   sudo apt-get update && sudo apt-get install -y python3-venv ffmpeg libgl1 libglib2.0-0
 #
+# 二选一：本文件只给 Linux 云端用；本地 Windows 请用 requirements.txt。
 # 安装：
-#   python3 -m venv venv && source venv/bin/activate
+#   python3 -m venv .venv && source .venv/bin/activate
 #   pip install -r requirements-cloud.txt
 #
 # 说明：腾讯云 GPU 机型如果装了 CUDA 版 torch，把下面 torch 一行换成

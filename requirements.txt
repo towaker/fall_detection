@@ -1,8 +1,12 @@
 # 基于视觉的独居老人摔倒检测与告警系统 —— 依赖清单
-# 初学者安装：在 fall_detection 目录下执行
-#     python -m venv venv
-#     venv\Scripts\activate      (Windows)   或   source venv/bin/activate (Linux/Mac)
+# 初学者安装：在 fall_detection 目录下执行（注意先激活，否则装到全局 Python）
+#     python -m venv .venv
+#     .venv\Scripts\activate     (Windows)   或   source .venv/bin/activate (Linux/Mac)
 #     pip install -r requirements.txt
+#
+# 二选一：本地 Windows 用本文件；Linux 腾讯云 CVM 用 requirements-cloud.txt，不要都装。
+# 用 PyCharm 的话可不敲命令：File → Open 打开本目录 → 点
+# 「Create a virtual environment using requirements.txt」，详见 README 第 1.3 节。
 #
 # 说明：
 #   - torch 选 CPU 版即可跑通；若本机有 NVIDIA 显卡，可改用 CUDA 版以加速（见 README）。
