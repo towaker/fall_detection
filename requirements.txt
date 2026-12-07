@@ -1,0 +1,22 @@
+# 基于视觉的独居老人摔倒检测与告警系统 —— 依赖清单
+# 初学者安装：在 fall_detection 目录下执行
+#     python -m venv venv
+#     venv\Scripts\activate      (Windows)   或   source venv/bin/activate (Linux/Mac)
+#     pip install -r requirements.txt
+#
+# 说明：
+#   - torch 选 CPU 版即可跑通；若本机有 NVIDIA 显卡，可改用 CUDA 版以加速（见 README）。
+#   - pyqt5 仅本地 GUI 需要；腾讯云 CVM 无显示器，请用 requirements-cloud.txt。
+#   - flask 是网页端 serve.py / webapp 的必需依赖，本地与云端都要装。
+#   - 网页端不依赖任何前端构建工具（原生 HTML/CSS/JS），也不用 Node.js。
+
+ultralytics==8.3.40
+opencv-python==4.10.0.84
+numpy==1.26.4
+torch==2.5.1
+pyyaml==6.0.2
+pandas==2.2.3
+
+# ---- 以下按需安装（GUI / 云端接口） ----
+pyqt5==5.15.11
+flask==3.0.3

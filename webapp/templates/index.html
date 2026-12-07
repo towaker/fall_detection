@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>独居老人摔倒检测与告警系统 · 控制台</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ======================= 顶栏 ======================= -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26">
+          <circle cx="16" cy="6" r="3.2" fill="currentColor"/>
+          <path d="M16 10v9m0 0-5 9m5-9 5 9m-9-12h8" stroke="currentColor"
+                stroke-width="2.4" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+      <div>
+        <h1>独居老人摔倒检测与告警系统</h1>
+        <p>YOLOv8-pose · 滑窗 LSTM · 多帧状态机误报抑制</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="health-pills" id="healthPills">
+        <span class="pill" id="pillStatus">连接中…</span>
+        <span class="pill" id="pillDevice">设备 —</span>
+        <span class="pill" id="pillModel">模型 —</span>
+      </div>
+      <div class="token-box" id="tokenBox" hidden>
+        <label for="tokenInput">访问口令</label>
+        <input type="password" id="tokenInput" placeholder="FALLDET_TOKEN" autocomplete="off">
+      </div>
+    </div>
+  </header>
+
+  <!-- ============== ① 上方左右选择输入方式 ============== -->
+  <section class="block">
+    <div class="block-title"><span class="step">1</span> 选择输入方式</div>
+    <div class="source-grid">
+
+      <div class="source-card selected" id="cardCamera" data-source="camera"
+           role="button" tabindex="0" aria-pressed="true">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="2" y="6" width="14" height="12" rx="2"/>
+            <path d="M16 10.5 22 7v10l-6-3.5" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="card-body">
+          <div class="card-name">实时摄像头</div>
+          <div class="card-desc">浏览器调用本机摄像头，逐帧送到服务器分析</div>
+          <div class="card-note">云端部署时摄像头模式需要 HTTPS（或 localhost）</div>
+        </div>
+        <div class="card-tick">✓</div>
+      </div>
+
+      <div class="source-card" id="cardVideo" data-source="video"
+           role="button" tabindex="0" aria-pressed="false">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="2" y="4" width="20" height="16" rx="2"/>
+            <path d="m10 9 5 3-5 3z" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="card-body">
+          <div class="card-name">视频文件</div>
+          <div class="card-desc">播放本地视频并按视频时间轴逐帧分析</div>
+          <div class="video-actions">
+            <label class="btn upload" for="videoFile">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 16V4m0 0L7 9m5-5 5 5M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              上传视频
+            </label>
+            <input type="file" id="videoFile" accept="video/*" hidden>
+            <span class="file-name" id="videoName">尚未选择视频</span>
+          </div>
+        </div>
+        <div class="card-tick">✓</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============== ② 控制条：只有开始 / 停止 ============== -->
+  <section class="control-bar">
+    <div class="control-left">
+      <div class="run-dot" id="runDot"></div>
+      <div>
+        <div class="control-label">当前输入 <b id="curSource">实时摄像头</b></div>
+        <div class="control-sub" id="runState">未运行 · 选择输入方式后点击「开始检测」</div>
+      </div>
+    </div>
+    <div class="control-buttons">
+      <button type="button" class="btn primary" id="btnStart">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+        开始检测
+      </button>
+      <button type="button" class="btn danger" id="btnStop" disabled>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+        停止
+      </button>
+    </div>
+  </section>
+
+  <!-- ======================= 主区 ======================= -->
+  <section class="main-grid">
+    <div class="panel stage-panel">
+      <div class="panel-head">
+        <span>实时画面</span>
+        <span class="head-meta" id="feedMeta">画面上会叠加骨架、检测框与状态</span>
+      </div>
+      <div class="stage">
+        <img id="feed" alt="推理画面">
+        <div class="stage-placeholder" id="placeholder">
+          <div class="ph-ring"></div>
+          <div class="ph-title">等待开始</div>
+          <div class="ph-sub">点击「开始检测」后，这里显示带骨架叠加的实时画面</div>
+        </div>
+        <div class="alert-flash" id="alertFlash">检测到摔倒 · 已触发告警</div>
+      </div>
+    </div>
+
+    <div class="side-col">
+      <div class="panel status-panel">
+        <div class="panel-head"><span>当前状态</span><span class="head-meta" id="timeMeta">t = 0.00s</span></div>
+        <div class="state-line">
+          <div class="state-badge idle" id="stateBadge">未开始</div>
+          <div class="found-tag" id="foundTag">未检测到人</div>
+        </div>
+        <div class="score-block">
+          <div class="score-top"><span>摔倒概率</span><strong id="scoreNum">0.00</strong></div>
+          <div class="bar"><div class="bar-fill" id="scoreBar"></div><div class="bar-mark" id="barMark"></div></div>
+          <div class="score-hint" id="scoreHint">虚线为告警阈值，持续超过阈值才确认告警</div>
+        </div>
+        <div class="metric-grid">
+          <div class="metric"><span>LSTM 分项</span><b id="mLstm">0.00</b></div>
+          <div class="metric"><span>几何分项</span><b id="mGeo">0.00</b></div>
+          <div class="metric"><span>可见关键点</span><b id="mKpts">0 / 17</b></div>
+          <div class="metric"><span>推理帧率</span><b id="mFps">—</b></div>
+        </div>
+      </div>
+
+      <div class="panel alert-panel">
+        <div class="panel-head">
+          <span>告警记录 <em id="alertCount">0</em></span>
+          <label class="chk"><input type="checkbox" id="soundChk" checked> 提示音</label>
+        </div>
+        <ul class="alert-list" id="alertList">
+          <li class="empty">本次会话暂无告警</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= 参数设置 ======================= -->
+  <section class="panel">
+    <div class="panel-head">
+      <span><span class="step">2</span> 检测参数</span>
+      <span class="head-meta">修改后自动生效 · 同步写入服务器 config.yaml · 在线推理会话立即重建</span>
+    </div>
+    <div class="settings-grid" id="settingsGrid"></div>
+  </section>
+
+  <!-- ======================= 一键训练 ======================= -->
+  <section class="panel">
+    <div class="panel-head">
+      <span><span class="step">3</span> 一键训练</span>
+      <span class="head-meta">上传训练集 → 抽关键点 → 切窗 → 训练 LSTM → 自动备份并启用新权重</span>
+    </div>
+    <div class="train-grid">
+      <div class="train-left">
+        <div class="zip-spec">
+          <div class="zip-title">训练集 zip 目录结构</div>
+          <pre>trainset.zip
+├── fall/   摔倒视频 *.mp4
+└── adl/    日常活动视频 *.mp4
+
+也支持文件名含 fall / adl，例如 fall-01.mp4</pre>
+          <p>两类视频都必须有；视频需能被 OpenCV 解码；单次解压上限 2GB / 300 个视频。</p>
+        </div>
+        <label class="btn upload big" for="trainFile">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 16V4m0 0L7 9m5-5 5 5M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          上传训练集 (.zip)
+        </label>
+        <input type="file" id="trainFile" accept=".zip,application/zip" hidden>
+        <div class="file-name" id="trainName">尚未选择训练集</div>
+
+        <div class="train-opts">
+          <label>训练轮数 <input type="number" id="epochs" value="50" min="5" max="300" step="5"></label>
+          <label>隐藏层维度 <input type="number" id="hidden" value="64" min="16" max="512" step="16"></label>
+        </div>
+        <div class="train-actions">
+          <button type="button" class="btn primary" id="btnTrain">开始训练</button>
+          <button type="button" class="btn danger" id="btnStopTrain" disabled>停止训练</button>
+        </div>
+        <div class="train-tip" id="trainTip">训练在服务器后台线程执行，不占用浏览器；同一时刻只允许一个任务。点「停止训练」会安全终止，线上权重不变。</div>
+      </div>
+
+      <div class="train-right">
+        <div class="train-status">
+          <div class="ts-row"><span id="trainStage">暂无训练任务</span><b id="trainPct">0%</b></div>
+          <div class="bar"><div class="bar-fill train-fill" id="trainBar"></div></div>
+        </div>
+        <div class="metrics-row" id="metricsRow" hidden></div>
+        <pre class="train-log" id="trainLog">等待训练任务…</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>本地告警日志写入 results/alerts.log，不上传任何外部服务</span>
+    <span id="sidText"></span>
+  </footer>
+</div>
+
+<!-- 隐藏的采集源：摄像头与视频文件共用 -->
+<video id="srcVideo" playsinline muted hidden></video>
+<canvas id="capCanvas" hidden></canvas>
+<div class="toast" id="toast"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

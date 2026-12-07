@@ -1,0 +1,21 @@
+# 腾讯云 CVM（Ubuntu 22.04 / Python 3.10~3.11）无显示器部署用
+# 本地 Windows 开发请改用 requirements.txt（含 PyQt5 GUI）
+#
+# 安装前先装系统库，否则 cv2 会因为缺 libGL.so.1 导入失败：
+#   sudo apt-get update && sudo apt-get install -y python3-venv ffmpeg libgl1 libglib2.0-0
+#
+# 安装：
+#   python3 -m venv venv && source venv/bin/activate
+#   pip install -r requirements-cloud.txt
+#
+# 说明：腾讯云 GPU 机型如果装了 CUDA 版 torch，把下面 torch 一行换成
+#       与驱动匹配的 CUDA 版即可，config.yaml 里 device: auto 会自动识别。
+
+ultralytics==8.3.40
+opencv-python==4.10.0.84
+numpy==1.26.4
+torch==2.5.1
+pyyaml==6.0.2
+pandas==2.2.3
+flask==3.0.3
+gunicorn==22.0.0

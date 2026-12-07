@@ -1,0 +1,47 @@
+# =============================================================
+# 本仓库忽略规则：只提交源码、文档、小体积权重
+# 目标是让 git clone 之后能直接跑，且绝不含任何真实凭证
+# =============================================================
+
+# ---------- 本机私密配置（含真实 Webhook，绝不上传）----------
+secrets.local.yaml
+secrets.local.bat
+config.local.yaml
+.env
+.env.*
+!.env.example
+
+# ---------- Python / 虚拟环境 ----------
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# ---------- 运行结果 / 训练产物（可达数 GB）----------
+results/
+alerts.log
+*.log
+
+# ---------- 数据集 / 打包文件（体积过大）----------
+datasets/
+*.zip
+*.7z
+*.rar
+*.tar.gz
+
+# ---------- 训练中途的备份与临时文件 ----------
+*.bak.*.pt
+*.tmp.*
+tmp*.zip
+
+# ---------- IDE / 操作系统 ----------
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
